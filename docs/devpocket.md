@@ -1,12 +1,14 @@
 # DevPocket integration
 
+ReclaimLab 1.4 adds the eighth and ninth read-only plugins, `reclaimlab-har-trend` and `reclaimlab-trace-har`, for multi-capture HAR trend gates and trace/HAR timing overlap. [Trend scope and regression rule](har-trend.md). [Trace/HAR overlap](trace-har.md).
+
 ReclaimLab 1.2 adds the seventh read-only plugin, `reclaimlab-har-assets`, for per-request asset-size/duration rankings and coverage-aware budgets. [Measurement scope, policies and complete-input caching](har-assets.md).
 
-ReclaimLab 1.1 adds `reclaimlab-har-compare` for descriptive differences between two saved captures. [Comparison, privacy and complete-input caching](har-comparison.md). ReclaimLab 1.0 added `reclaimlab-bundle`. It verifies and reanalyses a portable `.rlb` artifact entirely in memory and supports complete-input caching with just that file. [Configuration and CI example](bundles.md#devpocket-and-ci). Existing trace/study/HAR/network-study names remain unchanged. Installed integration checks use DevPocket 1.x and verify all seven plugins, preflight, cached invalidation, workspace reports and MCP.
+ReclaimLab 1.1 adds `reclaimlab-har-compare` for descriptive differences between two saved captures. [Comparison, privacy and complete-input caching](har-comparison.md). ReclaimLab 1.0 added `reclaimlab-bundle`. It verifies and reanalyses a portable `.rlb` artifact entirely in memory and supports complete-input caching with just that file. [Configuration and CI example](bundles.md#devpocket-and-ci). Existing trace/study/HAR/network-study names remain unchanged. Installed integration checks use DevPocket 1.x and cover preflight, cached invalidation, workspace reports and MCP.
 
 [Back to ReclaimLab](../README.md)
 
-ReclaimLab publishes `reclaimlab`, `reclaimlab-study`, `reclaimlab-har`, `reclaimlab-network-study`, `reclaimlab-bundle`, `reclaimlab-har-compare` and `reclaimlab-har-assets` entry points in the `devpocket.tools` group. Standalone use does not import or require DevPocket. All seven use API v1 and omit optional cache fields on older API v1 hosts. AssetGuard requires DevPocket 0.5+; workspace orchestration requires 0.6+; the combined verification script uses DevPocket 1.x configuration preflight.
+ReclaimLab publishes `reclaimlab`, `reclaimlab-study`, `reclaimlab-har`, `reclaimlab-network-study`, `reclaimlab-bundle`, `reclaimlab-har-compare`, `reclaimlab-har-assets`, `reclaimlab-har-trend` and `reclaimlab-trace-har` entry points in the `devpocket.tools` group. Standalone use does not import or require DevPocket. All nine use API v1 and omit optional cache fields on older API v1 hosts. AssetGuard requires DevPocket 0.5+; workspace orchestration requires 0.6+; the combined verification script uses DevPocket 1.x configuration preflight.
 
 Install both repositories in the same environment. DevPocket is not assumed to exist on PyPI:
 
@@ -21,6 +23,8 @@ devpocket plugins enable reclaimlab-network-study
 devpocket plugins enable reclaimlab-bundle
 devpocket plugins enable reclaimlab-har-compare
 devpocket plugins enable reclaimlab-har-assets
+devpocket plugins enable reclaimlab-har-trend
+devpocket plugins enable reclaimlab-trace-har
 ```
 
 From the project containing a saved trace:
@@ -33,6 +37,7 @@ devpocket run reclaimlab-har-compare --input '{"before":"before.har","after":"af
 devpocket run reclaimlab-har-assets --input '{"capture":"artifacts/page.har","max_asset_kib":256}' --format sarif
 devpocket run reclaimlab-har --input '{"capture":"artifacts/page.har","max_errors":0}' --format sarif
 devpocket run reclaimlab-network-study --input '{"manifest":"trial/network-study.json","max_growth":0}' --format sarif
+devpocket run reclaimlab-har-trend --input '{"captures":["artifacts/page1.har","artifacts/page2.har"],"max_growth_pct":10}' --format json
 ```
 
 The plugin resolves the trace under the project's root, analyses it and returns warning findings plus the complete structured summary. Warnings deliberately return gate status 1 by default. Use DevPocket's normal baseline/severity controls to choose your gate policy. There are no automatic recordings, settings changes or uploads.
@@ -88,7 +93,7 @@ The HAR plugin keeps aliases on, reads only a selected saved capture and returns
 
 Declare the capture file itself in `cache.inputs`. A changed HAR invalidates the result; budget inputs are also part of the cache key. To expose it over MCP, enable `reclaimlab-har` in the root config and add `--plugin reclaimlab-har` to `devpocket serve`.
 
-See the [browser network guide](browser-network.md) and [combined build/network configuration](../examples/web-checks.json). `python examples/verify_devpocket.py` exercises installed discovery, all seven plugins, caches, content invalidation, SARIF, MCP, AssetGuard and workspace orchestration.
+See the [browser network guide](browser-network.md) and [combined build/network configuration](../examples/web-checks.json). `python examples/verify_devpocket.py` exercises installed discovery, the original seven plugins, caches, content invalidation, SARIF, MCP, AssetGuard and workspace orchestration. The two new 1.4 plugins are covered by the unit tests in `tests/test_har_trend.py` and `tests/test_trace_har.py`.
 
 ## Paired HAR experiment gates
 

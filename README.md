@@ -7,7 +7,7 @@
 
 **Find out what slowed down your laptop or web application — with local evidence, not guesswork.** Record a repeatable laptop trace, inspect HAR files, compare before/after browser captures, and share private-by-default offline reports.
 
-**Version 1:** stable file contracts, portable measurement bundles and seven optional DevPocket plugins. [Compatibility and upgrading](docs/compatibility.md) · [Bundle format and verification](docs/bundles.md)
+**Version 1:** stable file contracts, portable measurement bundles and nine optional DevPocket plugins. [Compatibility and upgrading](docs/compatibility.md) · [Bundle format and verification](docs/bundles.md)
 
 Record a slowdown while doing your normal work, inspect saved browser networks, or compare repeated baseline/candidate HAR exports. See native scheduling/resource evidence, explore HTTP waterfalls and gate captured metric growth using whole paired runs. Share self-contained offline reports and connect the evidence to DevPocket checks.
 
@@ -31,6 +31,24 @@ reclaimlab har-compare before.har after.har --output changes.html --json
 ```
 
 Find added/removed routes and changes in requests, captured body bytes and response waits. Matching survives reordered exports; query variants are grouped explicitly. The offline report provides search, filters, sorting and route details. Private aliases are the default and missing measurements stay unknown. This is a descriptive comparison; use repeated studies for growth gates. [Comparison guide and DevPocket plugin →](docs/har-comparison.md)
+
+## Track how captures change over time
+
+```bash
+reclaimlab har-trend first.har second.har third.har --output trend.html --json
+reclaimlab har-trend-demo --output synthetic-trend.html
+```
+
+Feed in a series of HAR exports in chronological order and follow per-route request counts, captured body bytes, response-wait p95 and errors across them, with first-vs-last change, a slope per step and the largest single-step change. A metric is flagged only when its growth exceeds `--max-growth-pct` (default 10) and the growth is still present in the last capture — a spike that fell back is reported as “not sustained”. Missing measurements stay unknown and cannot pass the gate. [Trend rules and DevPocket plugin →](docs/har-trend.md)
+
+## See which requests overlapped a slowdown
+
+```bash
+reclaimlab trace-har before.jsonl page.har --output overlap.html --json
+reclaimlab trace-har-demo --output synthetic-overlap.html
+```
+
+Align a laptop trace with a browser capture on relative time only (first HAR request and first trace sample are both t=0) and list the captured requests that were active during each delay episode, with known body bytes, largest response wait and top origin aliases. Overlap is a clue to investigate, never a demonstrated cause. [Alignment, privacy and DevPocket plugin →](docs/trace-har.md)
 
 ## Share evidence without sharing the original HAR
 
@@ -163,7 +181,7 @@ Linux captures `/proc` CPU/memory, available PSI, swap and block-device counters
 
 ## Connect it to DevPocket
 
-ReclaimLab includes seven optional **DevPocket API v1 plugins**. Install both projects in the same environment, then:
+ReclaimLab includes nine optional **DevPocket API v1 plugins**. Install both projects in the same environment, then:
 
 ```bash
 devpocket plugins enable reclaimlab
@@ -173,13 +191,15 @@ devpocket plugins enable reclaimlab-network-study
 devpocket plugins enable reclaimlab-bundle
 devpocket plugins enable reclaimlab-har-compare
 devpocket plugins enable reclaimlab-har-assets
+devpocket plugins enable reclaimlab-har-trend
+devpocket plugins enable reclaimlab-trace-har
 devpocket run reclaimlab --input '{"trace":"before.jsonl"}' --format sarif
 devpocket run reclaimlab-study --input '{"manifest":"trial/study.json"}' --format json
 devpocket run reclaimlab-har --input '{"capture":"artifacts/page.har","max_errors":0}' --format sarif
 devpocket serve --root /absolute/path/to/project --plugin reclaimlab --plugin reclaimlab-study
 ```
 
-The seven plugins read saved traces, studies, HAR captures or portable bundles; they do not start recording or tune the machine. Findings work with DevPocket checks, baselines, SARIF and MCP. Supported read-only checks can use DevPocket's opt-in result caching when every input is declared. Combine HAR gates with DevPocket 0.5's AssetGuard to review built artifacts and captured network activity together. [Integration guide](docs/devpocket.md).
+The nine plugins read saved traces, studies, HAR captures or portable bundles; they do not start recording or tune the machine. Findings work with DevPocket checks, baselines, SARIF and MCP. Supported read-only checks can use DevPocket's opt-in result caching when every input is declared. Combine HAR gates with DevPocket 0.5's AssetGuard to review built artifacts and captured network activity together. [Integration guide](docs/devpocket.md).
 
 ## Development
 

@@ -10,8 +10,8 @@ from .demo import synthetic
 from .experiment import compare
 from .native import collector
 from .record import record
-from .report import create, create_study, create_network, create_network_study, create_network_compare, create_network_assets
-from . import bundle, har, study, network_study, har_compare, har_assets
+from .report import create, create_study, create_network, create_network_study, create_network_compare, create_network_assets, create_har_trend, create_trace_har
+from . import bundle, har, study, network_study, har_compare, har_assets, har_trend, trace_har
 from .trace import exclusive, load, write_row
 
 def parser():
@@ -58,6 +58,23 @@ def parser():
     r.add_argument('--json', action='store_true')
     r.add_argument('--output', help='Fresh offline comparison report')
     r = sub.add_parser('har-compare-demo', help='Create a synthetic before/after network comparison')
+    r.add_argument('--output', required=True)
+    r = sub.add_parser('har-trend', help='Describe how captured HTTP measurements moved across a series of HAR exports')
+    r.add_argument('captures', nargs='+', help='Two or more HAR 1.2 exports, in chronological order')
+    r.add_argument('--page', type=int, action='append', help='One-based page per capture, in capture order; repeatable')
+    r.add_argument('--include-paths', action='store_true', help='Opt in to origin/path labels; queries and URL userinfo stay excluded')
+    r.add_argument('--max-growth-pct', type=float, default=10, help='Growth percentage that flags a regression when it holds into the last capture (default 10)')
+    r.add_argument('--json', action='store_true')
+    r.add_argument('--output', help='Fresh offline trend report')
+    r = sub.add_parser('har-trend-demo', help='Create a synthetic multi-capture HAR trend report')
+    r.add_argument('--output', required=True)
+    r = sub.add_parser('trace-har', help='List captured HTTP requests that overlapped delayed timer wake-ups')
+    r.add_argument('trace', help='Saved laptop trace (JSONL)')
+    r.add_argument('capture', help='Saved HAR 1.2; never uploaded or replayed')
+    r.add_argument('--delay-threshold-ms', type=float, default=50, help='Wake-delay threshold for episodes (default 50 ms)')
+    r.add_argument('--json', action='store_true')
+    r.add_argument('--output', help='Fresh offline overlap report')
+    r = sub.add_parser('trace-har-demo', help='Create a synthetic trace and HAR overlap report')
     r.add_argument('--output', required=True)
     a = sub.add_parser('analyze', help='Explain trace evidence without changing settings')
     a.add_argument('trace')
@@ -212,6 +229,42 @@ def main(argv=None):
                     print(f"[{finding['severity']}] {finding['rule']}: {finding['message']}")
                 print(result['interpretation'])
             return result['exit_code']
+        if args.action in {'har-trend', 'har-trend-demo'}:
+            if args.action == 'har-trend-demo':
+                result = har_trend.synthetic()
+            else:
+                pages = args.page
+                if pages is not None and len(pages) != len(args.captures):
+                    raise ValueError('One --page value per capture is required')
+                result = har_trend.load(args.captures, max_growth_pct=args.max_growth_pct, include_paths=args.include_paths, pages=pages)
+            if args.output:
+                create_har_trend(result, args.output)
+            if getattr(args, 'json', False):
+                print(json.dumps(result, indent=2, allow_nan=False))
+            else:
+                print('Synthetic demonstration' if result['synthetic'] else 'Descriptive HAR trend')
+                print(f"{result['captures']} captures; {result['summary']['routes']} route groups; {result['summary']['regression']} regression flagged")
+                for name, trend in result['overall']['trends'].items():
+                    print(f"{name}: {trend['first']} -> {trend['last']}; change: {trend['change']} ({trend['percent']}%) ; state: {trend['state']}")
+                print(result['interpretation'])
+                if args.output:
+                    print('Offline trend report saved: ' + args.output)
+            return result['exit_code']
+        if args.action in {'trace-har', 'trace-har-demo'}:
+            result = trace_har.synthetic() if args.action == 'trace-har-demo' else trace_har.load(args.trace, args.capture, threshold_ms=args.delay_threshold_ms)
+            if args.output:
+                create_trace_har(result, args.output)
+            if getattr(args, 'json', False):
+                print(json.dumps(result, indent=2, allow_nan=False))
+            else:
+                print('Synthetic demonstration' if result['synthetic'] else 'Descriptive trace and HAR overlap')
+                print(f"{result['summary']['episodes']} delay episodes; {result['summary']['episodes_with_overlap']} overlap captured requests; {result['summary']['overlapping_requests']} overlapping requests")
+                for episode in result['episodes']:
+                    print(f"{episode['start_s']}–{episode['end_s']}s, peak {episode['peak_ms']} ms: {episode['overlapping_requests']} overlapping requests")
+                print(result['interpretation'])
+                if args.output:
+                    print('Offline overlap report saved: ' + args.output)
+            return 0
         if args.action in {'har-compare', 'har-compare-demo'}:
             result = har_compare.synthetic() if args.action == 'har-compare-demo' else har_compare.load(args.before, args.after, before_page=args.before_page, after_page=args.after_page, include_paths=args.include_paths)
             if args.output:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reclaimlab-toolkit"
-version = "1.3.0"
+version = "1.4.0"
 description = "Local performance evidence for laptop traces, browser networks and repeatable experiments."
 readme = "README.md"
 keywords = ["performance-analysis", "har", "web-performance", "offline-reports", "performance-testing", "developer-tools"]
@@ -28,9 +28,11 @@ reclaimlab-network-study = "reclaimlab.integration:build_network_study_tool"
 reclaimlab-bundle = "reclaimlab.integration:build_bundle_tool"
 reclaimlab-har-compare = "reclaimlab.integration:build_har_compare_tool"
 reclaimlab-har-assets = "reclaimlab.integration:build_har_assets_tool"
+reclaimlab-har-trend = "reclaimlab.integration:build_har_trend_tool"
+reclaimlab-trace-har = "reclaimlab.integration:build_trace_har_tool"
 
 [tool.setuptools.packages.find]
 include = ["reclaimlab*"]
 
 [tool.setuptools.package-data]
-reclaimlab = ["report_template.html", "study_template.html", "network_template.html", "network_study_template.html", "network_compare_template.html", "network_assets_template.html"]
+reclaimlab = ["report_template.html", "study_template.html", "network_template.html", "network_study_template.html", "network_compare_template.html", "network_assets_template.html", "har_trend_template.html", "trace_har_template.html"]

@@ -13,5 +13,7 @@ dist/
 !reclaimlab/network_study_template.html
 !reclaimlab/network_compare_template.html
 !reclaimlab/network_assets_template.html
+!reclaimlab/har_trend_template.html
+!reclaimlab/trace_har_template.html
 network-preview/
 .integration-host/

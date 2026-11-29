@@ -154,3 +154,51 @@ def build_har_assets_tool():
     options = {'cache_version': 'har-assets-v1'} if 'cache_version' in ToolSpec.__dataclass_fields__ else {}
     properties = {'capture': {'type': 'string', 'minLength': 1, 'maxLength': 4096}, 'page': {'type': 'integer', 'minimum': 1, 'maximum': 100}, 'kinds': {'type': 'array', 'items': {'type': 'string', 'enum': list(KINDS)}, 'minItems': 1, 'maxItems': len(KINDS)}, 'top': {'type': 'integer', 'minimum': 1, 'maximum': 50}, 'max_asset_kib': {'type': 'number', 'minimum': 0, 'maximum': 1e12}, 'max_duration_ms': {'type': 'number', 'minimum': 0, 'maximum': 1e12}}
     return ToolSpec(name='reclaimlab-har-assets', description='Rank selected captured assets privately and gate individual body-size/duration measurements with explicit coverage', input_schema={'type': 'object', 'properties': properties, 'required': ['capture'], 'additionalProperties': False}, run=inspect_har_assets, read_only=True, **options)
+
+
+def inspect_har_trend(context, params):
+    from devpocket.sdk import Finding, ToolResult
+    from . import har_trend
+    paths = []
+    for name in params['captures']:
+        if (context.root / name).is_symlink():
+            raise ValueError('HAR trend input cannot be a symlink')
+        paths.append(context.resolve(name))
+    report = har_trend.load([str(p) for p in paths], **{k: params[k] for k in ('max_growth_pct',) if k in params})
+    findings = [Finding('har-trend-descriptive', 'Multi-capture trend is descriptive; use planned repeated studies for regression gates', severity='note')]
+    if report['verdict'] == 'regression flagged':
+        findings.append(Finding('har-trend-regression', 'Captured measurements grew beyond the growth budget and the growth held into the last capture', severity='error', help='Growth alone does not establish a regression or a cause.'))
+    elif report['verdict'] == 'insufficient data':
+        findings.append(Finding('har-trend-coverage', 'Missing measurements keep some trend values unknown', severity='warning'))
+    if report['synthetic']:
+        findings.append(Finding('har-trend-synthetic', 'Synthetic demonstration data', severity='note'))
+    return ToolResult('HAR trend: ' + report['verdict'], findings, har_trend.compact(report), exit_code=report['exit_code'])
+
+
+def build_har_trend_tool():
+    from devpocket.sdk import ToolSpec
+    options = {'cache_version': 'har-trend-v1'} if 'cache_version' in ToolSpec.__dataclass_fields__ else {}
+    properties = {'captures': {'type': 'array', 'items': {'type': 'string', 'maxLength': 4096}, 'minItems': 2, 'maxItems': 64}, 'max_growth_pct': {'type': 'number', 'minimum': 0, 'maximum': 1e12}}
+    return ToolSpec(name='reclaimlab-har-trend', description='Describe how captured HTTP measurements moved across a series of HAR exports, with a descriptive growth gate', input_schema={'type': 'object', 'properties': properties, 'required': ['captures'], 'additionalProperties': False}, run=inspect_har_trend, read_only=True, **options)
+
+
+def inspect_trace_har(context, params):
+    from devpocket.sdk import Finding, ToolResult
+    from . import trace_har
+    for name in ('trace', 'capture'):
+        if (context.root / params[name]).is_symlink():
+            raise ValueError('Trace/HAR input cannot be a symlink')
+    report = trace_har.load(context.resolve(params['trace']), context.resolve(params['capture']), **{k: params[k] for k in ('delay_threshold_ms',) if k in params})
+    findings = [Finding('trace-har-overlap', 'Captured requests overlapped delayed timer wake-ups; overlap is a clue, not a cause', severity='note', help=report['interpretation'])]
+    if report['summary']['episodes_without_overlap']:
+        findings.append(Finding('trace-har-unexplained', f"{report['summary']['episodes_without_overlap']} delay episodes have no overlapping captured requests", severity='note'))
+    if report['synthetic']:
+        findings.append(Finding('trace-har-synthetic', 'Synthetic demonstration data', severity='note'))
+    return ToolResult('Trace and HAR overlap: ' + str(report['summary']['episodes_with_overlap']) + ' of ' + str(report['summary']['episodes']) + ' episodes overlap requests', findings, trace_har.compact(report))
+
+
+def build_trace_har_tool():
+    from devpocket.sdk import ToolSpec
+    options = {'cache_version': 'trace-har-v1'} if 'cache_version' in ToolSpec.__dataclass_fields__ else {}
+    properties = {'trace': {'type': 'string', 'maxLength': 4096}, 'capture': {'type': 'string', 'maxLength': 4096}, 'delay_threshold_ms': {'type': 'number', 'minimum': 5, 'maximum': 5000}}
+    return ToolSpec(name='reclaimlab-trace-har', description='List captured HTTP requests that overlapped delayed timer wake-ups, aligned on relative time only', input_schema={'type': 'object', 'properties': properties, 'required': ['trace', 'capture'], 'additionalProperties': False}, run=inspect_trace_har, read_only=True, **options)

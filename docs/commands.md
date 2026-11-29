@@ -8,6 +8,14 @@
 
 `har-compare BEFORE AFTER --output changes.html --json` compares saved HTTP route groups with private aliases. `--before-page`/`--after-page` select explicit pages and `--include-paths` opts into origin/path labels. `har-compare-demo --output demo.html` creates a labelled offline example. Growth alone returns 0; this is descriptive. See [matching, measurements, privacy and limits](har-comparison.md).
 
+## Multi-capture HAR trends (1.4+)
+
+`har-trend FIRST.har SECOND.har [THIRD.har ...] --output trend.html --json` follows per-route and overall request counts, captured body bytes, response-wait p95 and errors across 2..64 captures in the order given, with first-vs-last change, slope per step and largest single-step change. `--max-growth-pct` (default 10) flags a metric only when its growth exceeds the budget and is still present in the last capture; a spike that fell back is “not sustained”. A flagged verdict exits 1; missing measurements stay unknown and cannot pass. `har-trend-demo --output demo.html` creates a labelled offline example. See [trend rules, privacy and plugin](har-trend.md).
+
+## Trace and HAR overlap (1.4+)
+
+`trace-har TRACE.jsonl CAPTURE.har --output overlap.html --json` lists the captured HTTP requests that overlapped each delay episode, aligned on relative time only (first HAR request and first trace sample are both t=0). `--delay-threshold-ms` (default 50) sets the episode threshold. Overlap is a clue, never a demonstrated cause. `trace-har-demo --output demo.html` creates a labelled offline example. See [alignment, privacy and plugin](trace-har.md).
+
 ## Portable measurement bundles (1.0+)
 
 `bundle create MANIFEST --output experiment.rlb` writes an exclusive measurement-only archive after verifying that the field/time transformation preserves analysis. `bundle verify FILE --output verified.html --json` checks its inventory and evidence, reanalyses in memory and generates a fresh report. An optional `--max-growth` reapplies your chosen budget without changing the archive. See [format, privacy, bounds and gate statuses](bundles.md).

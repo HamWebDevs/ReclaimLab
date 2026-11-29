@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 — 2026-11-29
+
+- Add `har-trend` for multi-capture HAR trend detection: per-route and overall request counts, captured body bytes, response-wait p95 and errors across 2..64 captures in the order given, with first-vs-last change, least-squares slope per step and largest single-step change.
+- Flag a metric as a regression only when its first-vs-last growth exceeds `--max-growth-pct` (default 10) and the growth is still present in the last capture; a spike that fell back is reported as “not sustained”. Missing measurements stay unknown and cannot pass the gate; added/removed routes are not gated. The flagged verdict exits 1.
+- Add `trace-har` for trace-plus-HAR correlation: align a laptop trace with a browser capture on relative time only (first HAR request and first trace sample are both t=0) and list the captured requests overlapping each delay episode, with known body bytes, largest wait and top origin aliases. Overlap is presented as a clue, never as a cause.
+- Add offline HTML reports for both features with search, filters, sorting and fixed summary totals, plus clearly labelled synthetic demos (`har-trend-demo`, `trace-har-demo`).
+- Add the eighth and ninth read-only DevPocket API v1 plugins, `reclaimlab-har-trend` and `reclaimlab-trace-har`, with compact JSON/SARIF/MCP evidence and complete-input caching that declares every HAR (and trace) input.
+- Extend CLI, tests, README and docs. Keep schema-1 traces/protocols, bundle format 1 and all existing report interfaces unchanged; zero runtime dependencies are preserved.
+
 ## 1.3.0 — 2026-10-22
 
 - Add a responsive offline HTML interface for captured-asset evidence through `har-assets --output` and the synthetic demo.

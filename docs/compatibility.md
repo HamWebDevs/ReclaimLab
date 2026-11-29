@@ -13,7 +13,7 @@ ReclaimLab 1.0.0 establishes supported contracts for the 1.x series:
 | HAR imports | HAR 1.2 allowlisted measurements; explicit multi-page scope and unknown coverage. |
 | Bundles | Network-bundle format 1, bounded canonical fields/checksums, frozen evidence and fresh reanalysis. |
 | JSON reports | Documented existing meanings remain; additive fields are permitted. Consumers should ignore unknown fields. |
-| DevPocket | Six read-only entry points (five in 1.0) using SDK API v1. Optional cache fields are omitted on older API v1 hosts. |
+| DevPocket | Nine read-only entry points (five in 1.0, seven in 1.3) using SDK API v1. Optional cache fields are omitted on older API v1 hosts. |
 
 CLI command meanings, documented units and file-schema versions remain stable within 1.x. Text/HTML layout, internal Python modules and cache bytes are not public APIs. A new required file format or removal of a supported CLI option requires a documented migration and a new major release. Fixes can reject malformed/unsafe inputs and correct analysis; archived bundle evidence is never silently changed to fit a newer calculation.
 
@@ -32,3 +32,7 @@ Each release is built/tested, installs its wheel outside the source checkout, an
 ## Upgrade from 1.0 to 1.1
 
 No file migration is required. `har-compare` and its optional plugin add descriptive two-capture differences without changing existing traces, protocols, budgets or bundle evidence. Declare both HARs for comparison caching. Existing host SDK API v1 remains supported.
+
+## Upgrade from 1.3 to 1.4
+
+No file migration is required. `har-trend` and `trace-har` are additive descriptive commands with two new optional read-only plugins; they do not change existing traces, protocols, budgets or bundle evidence. `har-trend` exits 1 when its growth gate flags a regression; declare every capture for trend caching, and both the trace and the HAR for trace-har caching. Existing host SDK API v1 remains supported.

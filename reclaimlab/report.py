@@ -54,3 +54,11 @@ def create_network_compare(result, output):
 
 def create_network_assets(result, output):
     return write_document(result, 'Captured asset evidence', output, 'network_assets_template.html')
+
+
+def create_har_trend(result, output):
+    return write_document(result, 'HAR trend report', output, 'har_trend_template.html')
+
+
+def create_trace_har(result, output):
+    return write_document(result, 'Trace and HAR overlap', output, 'trace_har_template.html')
